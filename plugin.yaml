@@ -1,0 +1,9 @@
+name: web-9router
+version: 0.1.0
+description: "web_search + web_extract through a self-hosted 9router, which rotates your Tavily keys."
+author: makayasa
+kind: backend
+license: MIT
+homepage: https://github.com/makayasa/hermes-9router-tavily
+provides_web_providers:
+  - 9router
