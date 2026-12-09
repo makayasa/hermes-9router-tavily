@@ -91,6 +91,36 @@ def test_extract_timeout_fails_only_that_url(provider, router, env_connection):
     ]
     assert "9router" in pages[0]["error"] and "timed out" in pages[0]["error"]
     assert "router.test" not in pages[0]["error"]
+    assert sorted(body["url"] for _, _, body in router.calls) == ["https://public.test", "https://slow.test"]
+
+
+def test_search_retries_once_after_connect_error(provider, router, env_connection):
+    def respond(url, body):
+        if len(router.calls) == 1:
+            raise httpx.ConnectError("[Errno 65] No route to host")
+        return httpx.Response(200, json={"results": [{"title": "Hermes", "url": "https://a.test", "snippet": "first"}]})
+
+    router.respond = respond
+
+    result = provider.search("hermes")
+
+    assert result == {"success": True, "data": {"web": [
+        {"title": "Hermes", "url": "https://a.test", "description": "first", "position": 1},
+    ]}}
+    assert len(router.calls) == 2 and router.calls[0] == router.calls[1]
+
+
+def test_search_fails_after_two_connect_errors(provider, router, env_connection):
+    def respond(url, body):
+        raise httpx.ConnectError("[Errno 65] No route to host")
+
+    router.respond = respond
+
+    result = provider.search("hermes")
+
+    assert len(router.calls) == 2
+    assert result["success"] is False
+    assert "9router" in result["error"] and "No route to host" in result["error"]
 
 
 def test_search_http_error_reaches_the_model(provider, router, env_connection):
