@@ -27,11 +27,7 @@ You can also choose 9router as the web backend in `hermes tools`.
 
 Hermes keeps plugins and settings per profile. For another profile, run both commands again with `hermes -p <profile>`.
 
-If the Hermes gateway runs in the background, restart it so that it loads the plugin:
-
-```sh
-hermes gateway restart
-```
+The installer reloads the plugins of a running Hermes gateway. If the installer asks for a restart instead, run `hermes gateway restart`.
 
 ## Configure
 
