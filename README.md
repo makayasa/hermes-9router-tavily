@@ -25,6 +25,8 @@ hermes config set web.backend 9router
 
 You can also choose 9router as the web backend in `hermes tools`.
 
+Hermes keeps plugins and settings per profile. For another profile, run both commands again with `hermes -p <profile>`.
+
 If the Hermes gateway runs in the background, restart it so that it loads the plugin:
 
 ```sh
