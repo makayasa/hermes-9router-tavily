@@ -45,7 +45,7 @@ def _router_request(base_url: str, api_key: str, endpoint: str, payload: dict[st
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=60)
     except httpx.HTTPError as exc:
-        raise ValueError(f"9router request to {url} failed: {exc}") from exc
+        raise ValueError(f"9router request to /{endpoint} failed: {exc}") from exc
     if response.status_code >= 400:
         raise ValueError(f"9router returned HTTP {response.status_code}: {response.text.strip() or 'empty body'}")
     return response.json()

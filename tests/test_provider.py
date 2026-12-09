@@ -90,6 +90,7 @@ def test_extract_timeout_fails_only_that_url(provider, router, env_connection):
         ("https://slow.test", "", ""), ("https://public.test", "Public", "page body"),
     ]
     assert "9router" in pages[0]["error"] and "timed out" in pages[0]["error"]
+    assert "router.test" not in pages[0]["error"]
 
 
 def test_search_http_error_reaches_the_model(provider, router, env_connection):
