@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
 
@@ -43,7 +44,12 @@ def _router_request(base_url: str, api_key: str, endpoint: str, payload: dict[st
     url = f"{base_url}/{endpoint}"
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     try:
-        response = httpx.post(url, json=payload, headers=headers, timeout=60)
+        try:
+            response = httpx.post(url, json=payload, headers=headers, timeout=60)
+        except httpx.ConnectError:
+            # macOS briefly refuses LAN connects (EHOSTUNREACH); nothing was sent yet, so one retry is safe.
+            time.sleep(0.5)
+            response = httpx.post(url, json=payload, headers=headers, timeout=60)
     except httpx.HTTPError as exc:
         raise ValueError(f"9router request to /{endpoint} failed: {exc}") from exc
     if response.status_code >= 400:
