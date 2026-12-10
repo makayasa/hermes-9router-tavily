@@ -4,6 +4,7 @@ import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -33,7 +34,11 @@ def _connection() -> Optional[tuple[str, str]]:
         provider_env("NINEROUTER_API_KEY") or (provider_env(key_env) if key_env else "")
         or str(entry.get("api_key") or "").strip()
     )
-    return base_url.rstrip("/"), api_key
+    base_url = base_url.rstrip("/")
+    # A URL copied from the browser has no path. The 9router API lives under /v1.
+    if not urlsplit(base_url).path:
+        base_url += "/v1"
+    return base_url, api_key
 
 
 def _upstream() -> str:
