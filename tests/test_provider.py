@@ -178,6 +178,16 @@ def test_provider_entry_is_used_when_env_is_empty(provider, router, hermes_home,
     assert headers.get("Authorization") == "Bearer entry-key"
 
 
+@pytest.mark.parametrize("pasted_url", ["http://router.test:20128", "http://router.test:20128/"])
+def test_base_url_without_a_path_gets_v1(provider, router, monkeypatch, pasted_url):
+    monkeypatch.setenv("NINEROUTER_BASE_URL", pasted_url)
+
+    provider.search("hermes")
+
+    url, _, _ = router.calls[0]
+    assert url == "http://router.test:20128/v1/search"
+
+
 def test_base_url_without_key_sends_no_authorization(provider, router, monkeypatch):
     monkeypatch.setenv("NINEROUTER_BASE_URL", BASE)
 
