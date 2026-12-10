@@ -11,5 +11,5 @@ requires_env:
   - name: NINEROUTER_BASE_URL
     description: "Your 9router API URL, including /v1, such as http://localhost:20128/v1"
   - name: NINEROUTER_API_KEY
-    description: "A router key. Leave it blank if \"Require API key\" is off in 9router."
+    description: "A router key. Leave it blank only if Hermes reaches 9router through localhost and \"Require API key\" is off."
     secret: true
