@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from pathlib import Path
 import time
 
 import httpx
 import pytest
 
 BASE = "http://router.test:20128/v1"
+PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeRouter:
@@ -131,6 +133,21 @@ def test_search_http_error_reaches_the_model(provider, router, env_connection):
     assert result["success"] is False
     assert "9router" in result["error"] and "429" in result["error"]
     assert "All tavily keys are rate limited" in result["error"]
+
+
+def test_install_prompt_answers_configure_the_provider(provider, router, hermes_home):
+    from hermes_cli.plugins_cmd import _missing_env_specs, _read_manifest
+
+    prompts = [spec["name"] for spec in _missing_env_specs(_read_manifest(PLUGIN_ROOT))]
+    assert prompts == ["NINEROUTER_BASE_URL", "NINEROUTER_API_KEY"]
+    url_var, key_var = prompts
+    (hermes_home / ".env").write_text(f"{url_var}={BASE}\n{key_var}=router-key\n")
+
+    provider.search("hermes")
+
+    url, headers, _ = router.calls[0]
+    assert url == f"{BASE}/search"
+    assert headers.get("Authorization") == "Bearer router-key"
 
 
 def test_env_beats_provider_entry(provider, router, hermes_home, monkeypatch):
