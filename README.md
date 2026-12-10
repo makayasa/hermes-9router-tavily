@@ -6,7 +6,7 @@ The agent sees the same tools and the same result format as with the built-in Ta
 
 ## Requirements
 
-- Hermes Agent. The plugin was tested with Hermes Agent v1.0.0+442.g7c3dac9.
+- Hermes Agent 1.0.0 or later. The plugin was tested with Hermes Agent v1.0.0+442.g7c3dac9.
 - 9router with at least one Tavily connection. The plugin was tested with 9router 0.5.128.
 
 ## Install
