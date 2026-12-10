@@ -11,27 +11,34 @@ The agent sees the same tools and the same result format as with the built-in Ta
 
 ## Install
 
-Install and enable the plugin:
+1. Install and enable the plugin:
 
-```sh
-hermes plugins install makayasa/hermes-9router-tavily --enable
-```
+   ```sh
+   hermes plugins install makayasa/hermes-9router-tavily --enable
+   ```
 
-Make 9router the web backend for both tools:
+2. Answer the two prompts. The installer saves your answers to the `.env` file of your Hermes profile.
 
-```sh
-hermes config set web.backend 9router
-```
+   - `NINEROUTER_BASE_URL` is the 9router API URL, including `/v1`, such as `http://localhost:20128/v1`.
+   - `NINEROUTER_API_KEY` is a router key. If **Require API key** is off in the 9router dashboard, leave the answer blank.
 
-You can also choose 9router as the web backend in `hermes tools`.
+3. Make 9router the web backend for both tools:
+
+   ```sh
+   hermes config set web.backend 9router
+   ```
+
+   You can also choose 9router as the web backend in `hermes tools`.
+
+To change the URL or the router key later, run `hermes plugins config web-9router`.
 
 Hermes keeps plugins and settings per profile. For another profile, run both commands again with `hermes -p <profile>`.
 
 The installer reloads the plugins of a running Hermes gateway. If the installer asks for a restart instead, run `hermes gateway restart`.
 
-## Configure
+## Use an existing provider entry
 
-If Hermes already uses 9router for models through a provider entry named `9router`, the plugin needs no setup. The plugin reads the 9router URL and the router key from that entry in `~/.hermes/config.yaml`:
+If Hermes already uses 9router for models through a provider entry named `9router`, leave both answers blank. The plugin reads the 9router URL and the router key from that entry in `~/.hermes/config.yaml`:
 
 ```yaml
 providers:
@@ -40,12 +47,16 @@ providers:
     key_env: HERMES_CUSTOM_9ROUTER_API_KEY
 ```
 
-Without that entry, or to override part of it, set these variables in `~/.hermes/.env`. Each variable replaces only its own field.
+`NINEROUTER_BASE_URL` and `NINEROUTER_API_KEY` override the entry. Each variable replaces only its own field.
+
+## Settings
+
+The plugin reads these variables from the `.env` file of your Hermes profile.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NINEROUTER_BASE_URL` | `base_url` of the `9router` provider entry | The 9router API URL, including `/v1`. |
-| `NINEROUTER_API_KEY` | The key of the `9router` provider entry | A router key. 9router always asks for one on requests that do not come from localhost. |
+| `NINEROUTER_BASE_URL` | `base_url` of the `9router` provider entry | The 9router API URL, including `/v1`. The installer asks for it. |
+| `NINEROUTER_API_KEY` | The key of the `9router` provider entry | A router key. 9router needs one only when **Require API key** is on in the 9router dashboard. The installer asks for it. |
 | `NINEROUTER_WEB_PROVIDER` | `tavily` | The upstream provider for search and fetch. Use a 9router provider ID, such as `exa`, or the name of a 9router combo. |
 
 To send only `web_search` through 9router, set `web.search_backend: 9router` instead of `web.backend`.
