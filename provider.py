@@ -16,8 +16,8 @@ from plugins.web._common import (
 logger = logging.getLogger(__name__)
 
 _NOT_CONFIGURED = (
-    "9router is not configured. Add a Hermes provider entry named `9router` with a base_url, "
-    "or set NINEROUTER_BASE_URL (NINEROUTER_API_KEY is optional)."
+    "9router is not configured. Run `hermes plugins config web-9router` to set NINEROUTER_BASE_URL, "
+    "or add a Hermes provider entry named `9router` with a base_url."
 )
 
 
