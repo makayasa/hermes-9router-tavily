@@ -19,7 +19,7 @@ The agent sees the same tools and the same result format as with the built-in Ta
 
 2. Answer the two prompts. The installer first prints `Warning: custom (unreviewed) source`, because the plugin is not in the Hermes plugin catalog. The installer saves your answers to the `.env` file of your Hermes profile.
 
-   - `NINEROUTER_BASE_URL` is the 9router API URL, including `/v1`, such as `http://localhost:20128/v1`.
+   - `NINEROUTER_BASE_URL` is the 9router URL, such as `http://localhost:20128`. You may leave out `/v1`.
    - `NINEROUTER_API_KEY` is a router key. Leave it blank only when Hermes reaches 9router through localhost on the same machine and **Require API key** is off in the 9router dashboard. From any other machine, 9router always requires a valid router key. When you leave it blank, the installer prints "Skipped", which is expected.
 
 3. Make 9router the web backend for both tools:
@@ -55,7 +55,7 @@ The plugin reads these variables from the `.env` file of your Hermes profile.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NINEROUTER_BASE_URL` | `base_url` of the `9router` provider entry | The 9router API URL, including `/v1`. The installer asks for it. |
+| `NINEROUTER_BASE_URL` | `base_url` of the `9router` provider entry | The 9router URL. Without a path, the plugin adds `/v1`. The installer asks for it. |
 | `NINEROUTER_API_KEY` | The key of the `9router` provider entry | A router key. It may be blank only when Hermes reaches 9router through localhost on the same machine and **Require API key** is off in the 9router dashboard. The installer asks for it. |
 | `NINEROUTER_WEB_PROVIDER` | `tavily` | The upstream provider for search and fetch. Use a 9router provider ID, such as `exa`, or the name of a 9router combo. |
 
