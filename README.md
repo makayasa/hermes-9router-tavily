@@ -6,7 +6,7 @@ The agent sees the same tools and the same result format as with the built-in Ta
 
 ## Requirements
 
-- Hermes Agent 1.0.0 or later. The plugin was tested with Hermes Agent v1.0.0+442.g7c3dac9.
+- Hermes Agent 1.0.0 or later. The plugin was tested with Hermes Agent v1.0.4.
 - 9router with at least one Tavily connection. The plugin was tested with 9router 0.5.128.
 
 ## Install
@@ -76,7 +76,7 @@ Each request carries `Authorization: Bearer <router key>` when a router key is s
 - 9router refuses to fetch private, LAN, and `.local` addresses. `web_extract` returns an error for those URLs.
 - Each URL in `web_extract` is a separate request to 9router and to Tavily. A batch of URLs may use more Tavily credits than one direct Tavily call with the same URLs.
 - When a 9router call fails, for example because 9router is unreachable or every key has hit its limit, Hermes retries that call once through its free keyless backends. Hermes marks that result with `rescued_from: 9router`. Set `web.keyless_rescue: false` to get the 9router error instead.
-- The plugin imports helpers from `plugins/web/_common.py` in Hermes, and that module is not a public API. A Hermes update can break the plugin. Open an issue when that happens.
+- The plugin uses only the public Hermes plugin APIs.
 
 ## Why not `TAVILY_BASE_URL`
 
