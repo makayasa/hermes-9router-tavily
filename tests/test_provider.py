@@ -135,6 +135,17 @@ def test_search_http_error_reaches_the_model(provider, router, env_connection):
     assert "All tavily keys are rate limited" in result["error"]
 
 
+def test_search_unexpected_error_becomes_a_failure_result(provider, router, env_connection):
+    def respond(url, body):
+        raise RuntimeError("socket closed")
+
+    router.respond = respond
+
+    result = provider.search("hermes")
+
+    assert result == {"success": False, "error": "9router search failed: socket closed"}
+
+
 def test_install_prompt_answers_configure_the_provider(provider, router, hermes_home):
     from hermes_cli.plugins_cmd import _missing_env_specs, _read_manifest
 
