@@ -8,13 +8,12 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from agent.web_search_provider import WebSearchProvider, get_provider_env
 from hermes_cli.config import load_config_readonly
-from plugins.web._common import (
-    SEARCH_LIMIT_CAP, BaseWebSearchProvider, document, extract_fail, page_error, provider_env, run_extract,
-    run_search, search_fail, search_ok, setup_schema, title_hit,
-)
 
 logger = logging.getLogger(__name__)
+
+_SEARCH_LIMIT_CAP = 20
 
 _NOT_CONFIGURED = (
     "9router is not configured. Run `hermes plugins config web-9router` to set NINEROUTER_BASE_URL, "
@@ -26,12 +25,12 @@ def _connection() -> Optional[tuple[str, str]]:
     providers = load_config_readonly().get("providers")
     entry = providers.get("9router") if isinstance(providers, dict) else None
     entry = entry if isinstance(entry, dict) else {}
-    base_url = provider_env("NINEROUTER_BASE_URL") or str(entry.get("base_url") or "").strip()
+    base_url = get_provider_env("NINEROUTER_BASE_URL") or str(entry.get("base_url") or "").strip()
     if not base_url:
         return None
     key_env = str(entry.get("key_env") or entry.get("api_key_env") or "").strip()
     api_key = (
-        provider_env("NINEROUTER_API_KEY") or (provider_env(key_env) if key_env else "")
+        get_provider_env("NINEROUTER_API_KEY") or (get_provider_env(key_env) if key_env else "")
         or str(entry.get("api_key") or "").strip()
     )
     base_url = base_url.rstrip("/")
@@ -41,8 +40,36 @@ def _connection() -> Optional[tuple[str, str]]:
     return base_url, api_key
 
 
+# Result shapes. Key order is part of the contract, because it reaches the model as JSON.
+def _search_fail(error: str) -> dict[str, Any]:
+    return {"success": False, "error": error}
+
+
+def _hit(title: str, url: str, description: str, position: int) -> dict[str, Any]:
+    return {"title": title, "url": url, "description": description, "position": position}
+
+
+def _document(url: str, title: str, content: str) -> dict[str, Any]:
+    return {
+        "url": url, "title": title, "content": content, "raw_content": content,
+        "metadata": {"sourceURL": url, "title": title},
+    }
+
+
+def _page_error(url: str, error: str) -> dict[str, Any]:
+    return {"url": url, "title": "", "content": "", "error": error}
+
+
+def _failure(kind: str, exc: Exception) -> str:
+    # A ValueError already carries a message for the model: the setup hint or the router's HTTP reply.
+    if isinstance(exc, ValueError):
+        return str(exc)
+    logger.warning("9router %s error: %s", kind, exc)
+    return f"9router {kind} failed: {exc}"
+
+
 def _upstream() -> str:
-    return provider_env("NINEROUTER_WEB_PROVIDER") or "tavily"
+    return get_provider_env("NINEROUTER_WEB_PROVIDER") or "tavily"
 
 
 def _router_request(base_url: str, api_key: str, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -62,51 +89,61 @@ def _router_request(base_url: str, api_key: str, endpoint: str, payload: dict[st
     return response.json()
 
 
-class NineRouterWebSearchProvider(BaseWebSearchProvider):
-    NAME = "9router"
-    DISPLAY_NAME = "9router"
-    EXTRACT = True
+class NineRouterWebSearchProvider(WebSearchProvider):
+    @property
+    def name(self) -> str:
+        return "9router"
+
+    @property
+    def display_name(self) -> str:
+        return "9router"
 
     def is_available(self) -> bool:
         return _connection() is not None
 
+    def supports_extract(self) -> bool:
+        return True
+
     def search(self, query: str, limit: int = 5) -> dict[str, Any]:
-        def _body() -> dict[str, Any]:
+        try:
             connection = _connection()
             if connection is None:
-                return search_fail(_NOT_CONFIGURED)
+                return _search_fail(_NOT_CONFIGURED)
             logger.info("9router search: '%s' (limit=%d)", query, limit)
-            payload = {"provider": _upstream(), "query": query, "max_results": min(limit, SEARCH_LIMIT_CAP)}
+            payload = {"provider": _upstream(), "query": query, "max_results": min(limit, _SEARCH_LIMIT_CAP)}
             results = _router_request(*connection, "search", payload).get("results") or []
-            return search_ok([
-                title_hit(r.get("title") or "", r.get("url") or "", r.get("snippet") or "", i + 1)
+            return {"success": True, "data": {"web": [
+                _hit(r.get("title") or "", r.get("url") or "", r.get("snippet") or "", i + 1)
                 for i, r in enumerate(results)
-            ])
-
-        return run_search("9router", logger, _body)
+            ]}}
+        except Exception as exc:
+            return _search_fail(_failure("search", exc))
 
     def extract(self, urls: list[str], **kwargs: Any) -> list[dict[str, Any]]:
-        def _body() -> list[dict[str, Any]]:
+        try:
             # Resolve here: Hermes binds the profile's secrets to this context, and pool threads do not inherit it.
             connection, upstream = _connection(), _upstream()
             if connection is None:
-                return extract_fail(urls, _NOT_CONFIGURED)
+                return [_page_error(u, _NOT_CONFIGURED) for u in urls]
             logger.info("9router extract: %d URL(s)", len(urls))
 
             def _fetch(url: str) -> dict[str, Any]:
                 try:
                     page = _router_request(*connection, "web/fetch", {"provider": upstream, "url": url})
                 except ValueError as exc:
-                    return page_error(url, str(exc))
-                return document(page.get("url") or url, page.get("title") or "", (page.get("content") or {}).get("text") or "")
+                    return _page_error(url, str(exc))
+                return _document(page.get("url") or url, page.get("title") or "", (page.get("content") or {}).get("text") or "")
 
             with ThreadPoolExecutor() as pool:
                 return list(pool.map(_fetch, urls))
-
-        return run_extract("9router", logger, urls, _body)
+        except Exception as exc:
+            message = _failure("extract", exc)
+            return [_page_error(u, message) for u in urls]
 
     def get_setup_schema(self) -> dict[str, Any]:
-        return setup_schema(
-            "9router", "self-hosted", "Search + extract through your 9router, which rotates your Tavily keys. "
+        return {
+            "name": "9router", "badge": "self-hosted",
+            "tag": "Search + extract through your 9router, which rotates your Tavily keys. "
             "Uses the `9router` provider entry or NINEROUTER_BASE_URL.",
-        )
+            "env_vars": [],
+        }
